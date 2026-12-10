@@ -23,10 +23,13 @@ variable "region" {
   default = "us-east-1"
 }
 
-variable "github_repository" {
-  description = "Repositório (dono/nome) cuja branch main pode publicar o app."
+# The repository uses GitHub's immutable OIDC subject (owner and repository IDs), which keeps a
+# renamed or recreated repository with the same name from assuming the role. Both IDs are public.
+# Check with: gh api repos/OWNER/REPO/actions/oidc/customization/sub
+variable "github_subject_prefix" {
+  description = "Prefixo do claim sub do OIDC do repositório cuja branch main pode publicar o app."
   type        = string
-  default     = "Rafaellinos/plutus"
+  default     = "repo:Rafaellinos@46793145/plutus@1490636896"
 }
 
 provider "aws" {
@@ -136,7 +139,7 @@ data "aws_iam_policy_document" "deploy_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/main"]
+      values   = ["${var.github_subject_prefix}:ref:refs/heads/main"]
     }
   }
 }
