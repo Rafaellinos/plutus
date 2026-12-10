@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: Saldo Claro - site React com CloudFront, login restrito no Cognito e lancamentos privados no S3.
+Description: Plutus - site React com CloudFront, login restrito no Cognito e lancamentos privados no S3.
 Metadata:
   AWSToolsMetrics:
     AWSAgentToolkit: aws-cloudformation@3
@@ -9,7 +9,7 @@ Parameters:
     MinLength: 3
     MaxLength: 63
     AllowedPattern: '[a-z0-9](?:[a-z0-9-]*[a-z0-9])'
-    Description: Prefixo disponivel para o dominio regional do Cognito, por exemplo saldo-claro-um-sufixo-unico.
+    Description: Prefixo disponivel para o dominio regional do Cognito, por exemplo plutus-um-sufixo-unico.
 Resources:
   SiteBucket:
     Type: AWS::S3::Bucket

@@ -48,7 +48,7 @@ function Gate() {
       <section className="gate-card">
         <img src="/marca.svg" width="56" height="56" alt="" />
         <p className="eyebrow">FINANÇAS PESSOAIS</p>
-        <h1>Saldo Claro</h1>
+        <h1>Plutus</h1>
         <p>Entre na sua conta para acompanhar seu orçamento no celular e no computador.</p>
         {error && <p className="message error" role="alert">{error}</p>}
         {cloud

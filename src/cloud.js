@@ -4,7 +4,7 @@ import {
 import { GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 import { readBudget } from './budget.js'
-import { SaveConflict, serialize } from './storage.js'
+import { emptyBudget, SaveConflict, serialize } from './storage.js'
 
 const region = import.meta.env.VITE_AWS_REGION
 const provider = `cognito-idp.${region}.amazonaws.com/${import.meta.env.VITE_USER_POOL_ID}`
@@ -87,18 +87,18 @@ export function cloudStore() {
       // List only this user's key: S3 can return 403 for a missing object without a general list grant.
       const { Contents = [] } = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: key }))
       if (!Contents.some((item) => item.Key === key)) {
-        snapshot = { key, entries: [], etag: null }
+        snapshot = { key, budget: emptyBudget, etag: null }
       } else {
         const { Body, ETag } = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))
-        const entries = readBudget(await Body.transformToString())
+        const budget = readBudget(await Body.transformToString())
         if (!ETag) throw new Error('Não foi possível identificar a versão dos dados.')
-        snapshot = { key, entries, etag: ETag }
+        snapshot = { key, budget, etag: ETag }
       }
-      return snapshot.entries
+      return snapshot.budget
     },
     async change(update) {
-      const { key, entries, etag } = snapshot
-      const next = update(entries)
+      const { key, budget, etag } = snapshot
+      const next = update(budget)
       try {
         const result = await s3.send(new PutObjectCommand({
           Bucket: bucket,
@@ -109,7 +109,7 @@ export function cloudStore() {
           ...(etag ? { IfMatch: etag } : { IfNoneMatch: '*' }),
         }))
         if (!result.ETag) return await this.load()
-        snapshot = { key, entries: next, etag: result.ETag }
+        snapshot = { key, budget: next, etag: result.ETag }
         return next
       } catch (error) {
         if ([409, 412].includes(error.$metadata?.httpStatusCode)) throw new SaveConflict()

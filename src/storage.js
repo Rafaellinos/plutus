@@ -1,12 +1,15 @@
 import { readBudget } from './budget.js'
 
+// Keep the original key so existing local budgets survive the rename.
 const localKey = 'saldo-claro/budget-v1'
-export const serialize = (entries) => JSON.stringify({ version: 1, entries })
+export const emptyBudget = { entries: [], savingsCents: 0 }
+export const serialize = (budget) => JSON.stringify({ version: 2, ...budget })
 
 export class SaveConflict extends Error {}
 
 function loadLocal() {
-  return readBudget(localStorage.getItem(localKey) ?? serialize([]))
+  const raw = localStorage.getItem(localKey)
+  return raw === null ? emptyBudget : readBudget(raw)
 }
 
 export const localStore = {
@@ -15,9 +18,9 @@ export const localStore = {
   },
   async change(update) {
     function write() {
-      const entries = update(loadLocal())
-      localStorage.setItem(localKey, serialize(entries))
-      return entries
+      const budget = update(loadLocal())
+      localStorage.setItem(localKey, serialize(budget))
+      return budget
     }
     // Serialize read-modify-write across tabs when the browser supports Web Locks.
     return navigator.locks ? navigator.locks.request(localKey, write) : write()
