@@ -46,9 +46,9 @@ export function validDate(date) {
   return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === date
 }
 
-export function readBudget(raw) {
-  const data = JSON.parse(raw)
-  if (![1, 2].includes(data?.version) || !Array.isArray(data.entries)) throw new Error('Formato de dados inválido.')
+// Accepts the current record (version 3) and the older local formats (versions 1 and 2).
+export function readBudget(data) {
+  if (![1, 2, 3].includes(data?.version) || !Array.isArray(data.entries)) throw new Error('Formato de dados inválido.')
   const savingsCents = data.version === 1 ? 0 : data.savingsCents
   if (!validAmount(savingsCents, 0)) throw new Error('Valor do cofrinho inválido.')
   const ids = new Set()

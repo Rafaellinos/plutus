@@ -20,27 +20,78 @@ npm run dev
 
 Use o endereço mostrado pelo Vite. No modo local, os dados ficam no navegador para aquele endereço. Eles não são enviados ao GitHub nem migrados automaticamente para a AWS.
 
-## Publicar na AWS após aprovação
+## Publicar na AWS
 
-A stack em `infra/stack.yaml` usa CloudFront com OAC e um bucket S3 privado para os arquivos do site. O Cognito faz o login e emite credenciais temporárias, que permitem acessar somente o arquivo de orçamento da conta em outro bucket S3, privado e versionado. A página de login pode ser acessada pelo endereço público, mas o cadastro é restrito ao administrador.
+A infraestrutura fica em `infra/`, em Terraform. Ela usa CloudFront com OAC e um bucket S3 privado para os arquivos do site. O login é uma página do próprio app, com e-mail e senha validados por um User Pool do Cognito (plano Essentials). Não há cadastro: só entra quem o administrador criar no console ou pela CLI. Depois do login, o Cognito emite credenciais temporárias que acessam somente o registro da própria pessoa em outro bucket S3, privado e versionado.
 
-1. Escolha uma região comercial da AWS e um prefixo disponível para o domínio do Cognito. Crie a stack:
+### Estado do Terraform e esteira
+
+O estado fica no bucket S3 indicado em `infra/backend.hcl`, com versionamento e trava nativa do S3 (`use_lockfile`). O mesmo arquivo é usado no seu computador e no GitHub Actions. O bucket e o papel IAM da esteira são criados uma única vez por `infra/bootstrap/`, cujo próprio estado também fica nesse bucket (chave `bootstrap/`). Para alterar o bootstrap:
+
+```bash
+terraform -chdir=infra/bootstrap init -backend-config=../backend.hcl
+terraform -chdir=infra/bootstrap apply
+```
+
+O workflow `.github/workflows/deploy.yml` roda a cada push na `main`, ou manualmente. Ele aplica o Terraform e publica o site. O GitHub assume o papel `plutus-github-deploy` via OIDC, sem chaves guardadas. Só a branch `main` deste repositório pode assumi-lo, e o papel não lê nem apaga os registros financeiros. Antes do primeiro uso, crie a variável do repositório com o ARN mostrado na saída `deploy_role_arn` do bootstrap:
+
+```bash
+gh variable set AWS_DEPLOY_ROLE_ARN --body "$(terraform -chdir=infra/bootstrap output -raw deploy_role_arn)"
+```
+
+### Publicar pelo computador
+
+1. Com credenciais da AWS configuradas, crie ou atualize os recursos (região padrão: `us-east-1`):
 
    ```bash
-   aws cloudformation deploy --region "$REGIAO" \
-     --stack-name plutus --template-file infra/stack.yaml \
-     --capabilities CAPABILITY_IAM \
-     --parameter-overrides AuthDomainPrefix="$PREFIXO_COGNITO"
+   terraform -chdir=infra init -backend-config=backend.hcl
+   terraform -chdir=infra apply
    ```
 
-2. Com as dependências instaladas, gere e publique o site. O script lê os identificadores públicos dos recursos da stack e envia o HTML depois dos arquivos estáticos.
+2. Com as dependências instaladas, gere e publique o site. O script lê os identificadores públicos nas saídas do Terraform e envia o HTML depois dos arquivos estáticos.
 
    ```bash
-   bash infra/publish.sh plutus "$REGIAO"
+   bash infra/publish.sh
    ```
 
-3. No User Pool cujo ID aparece na saída `UserPoolId`, crie sua conta pessoal. Use o e-mail como usuário e atributo de e-mail. Para receber o convite padrão do Cognito, escolha envio por e-mail e defina uma senha temporária. Acesse a `SiteUrl` e troque a senha no primeiro login.
+3. Crie cada usuário no User Pool. O ID aparece em `terraform -chdir=infra output user_pool_id`. No console, use o e-mail como nome de usuário, marque o e-mail como verificado e defina uma senha temporária: no primeiro acesso, o app pede uma senha nova. Pela CLI, para já definir a senha definitiva:
 
-Depois do login, os dados são salvos diretamente no S3. Use **Atualizar lançamentos** para carregar mudanças feitas em outro aparelho. Se dois aparelhos tentarem salvar versões diferentes, o app recarrega o orçamento e avisa sobre o conflito.
+   ```bash
+   aws cognito-idp admin-create-user --region us-east-1 --user-pool-id "$USER_POOL_ID" \
+     --username pessoa@exemplo.com --message-action SUPPRESS \
+     --user-attributes Name=email,Value=pessoa@exemplo.com Name=email_verified,Value=true
+   aws cognito-idp admin-set-user-password --region us-east-1 --user-pool-id "$USER_POOL_ID" \
+     --username pessoa@exemplo.com --password "$SENHA" --permanent
+   ```
+
+   Para bloquear alguém, desative o usuário (`admin-disable-user`). As senhas precisam de 12 caracteres, com maiúscula, minúscula, número e símbolo. A sessão dura até 1 dia e termina ao fechar a aba.
+
+Use **Atualizar lançamentos** para carregar mudanças feitas em outro aparelho. Se dois aparelhos tentarem salvar versões diferentes, o app recarrega o orçamento e avisa sobre o conflito.
+
+## Formato dos dados
+
+Cada pessoa tem um único registro JSON, identificado pelo `sub` do usuário no Cognito (`ownerId`):
+
+```json
+{
+  "schema": "plutus/budget",
+  "version": 3,
+  "ownerId": "b4f8…-sub-do-cognito",
+  "revision": 12,
+  "updatedAt": "2026-12-10T12:00:00.000Z",
+  "savingsCents": 150000,
+  "entries": [
+    { "id": "…", "type": "income", "name": "Salário", "cents": 500000, "date": "2026-12-05", "schedule": "monthly" }
+  ]
+}
+```
+
+O registro só usa texto, inteiros em centavos e datas ISO, então pode ser guardado sem conversão em diferentes armazenamentos:
+
+- **S3** (atual): objeto `budgets/<ownerId>.json`. A gravação usa o ETag como condição.
+- **DynamoDB**: um item por pessoa com chave de partição `ownerId`, gravado com `ConditionExpression: revision = :anterior`. O limite de 400 KB por item comporta milhares de lançamentos.
+- **Navegador** (modo local): chave `saldo-claro/budget-v1` no `localStorage`.
+
+Para trocar de armazenamento, implemente um adaptador com `read(ownerId)` e `write(ownerId, record, token)` e passe-o para `recordStore` em `src/storage.js`, como faz `s3Adapter` em `src/cloud.js`. O app continua lendo os formatos locais antigos (versões 1 e 2) e grava a versão 3 no próximo salvamento.
 
 Os custos dependem do armazenamento, das requisições e da entrega do site. Consulte [S3](https://aws.amazon.com/s3/pricing/), [CloudFront](https://aws.amazon.com/cloudfront/pricing/) e [Cognito](https://aws.amazon.com/cognito/pricing/). Versões antigas dos dados são retidas para recuperação.

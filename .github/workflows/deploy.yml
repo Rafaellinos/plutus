@@ -1,0 +1,53 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; the S3 lock file also guards the Terraform state.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  id-token: write # OIDC token for AWS, no stored keys
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true # logs are public in a public repository
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.17"
+          terraform_wrapper: false # publish.sh reads `terraform output -raw`
+
+      # Logs of a public repository are public: the plan lists resource IDs and ARNs, so only
+      # the summary is printed. On failure, the error lines are shown (account ID masked).
+      - name: Terraform apply
+        working-directory: infra
+        run: |
+          terraform init -input=false -no-color -backend-config=backend.hcl > "$RUNNER_TEMP/init.log" 2>&1 \
+            || { grep -E '^(Error|│)' "$RUNNER_TEMP/init.log"; exit 1; }
+          terraform apply -input=false -auto-approve -no-color > "$RUNNER_TEMP/apply.log" 2>&1 \
+            || { grep -E '^(Error|│)' "$RUNNER_TEMP/apply.log"; exit 1; }
+          grep -E '^Apply complete' "$RUNNER_TEMP/apply.log"
+
+      - name: Publish site
+        run: bash infra/publish.sh

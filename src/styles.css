@@ -296,8 +296,10 @@ input, select {
 .dialog-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 19px; }
 dialog .message { margin: 12px 0 0; }
 .gate { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
-.gate-card { max-width: 425px; background: #fff; padding: 28px; border: 1px solid var(--line); border-radius: 20px; }
+.gate-card { width: 100%; max-width: 425px; background: #fff; padding: 28px; border: 1px solid var(--line); border-radius: 20px; }
 .gate .eyebrow { margin-top: 12px; }
+.gate fieldset { margin-top: 18px; }
+.gate .button { width: 100%; justify-content: center; }
 .gate button, .gate .message { margin-top: 16px; }
 .gate-note { margin-top: 16px; display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: .77rem; }
 
