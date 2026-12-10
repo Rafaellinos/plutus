@@ -3,8 +3,10 @@ import {
   ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Cloud, LayoutGrid,
   List, LogOut, Monitor, Pencil, PiggyBank, Plus, ReceiptText, RefreshCw, ShoppingBag, Trash2, Wallet,
 } from 'lucide-react'
-import { formatDate, formatMoney, formatMonth, projectMonth, sameEntry, shiftMonth, summarize, today, types } from './budget.js'
-import { AnnualChart, Breakdown } from './BudgetCharts.jsx'
+import {
+  formatDate, formatMoney, formatMonth, methods, projectMonth, sameEntry, shiftMonth, summarize, today, totalsByMethod, types,
+} from './budget.js'
+import { AnnualChart, Breakdown, PaymentMethods } from './BudgetCharts.jsx'
 import { EntryDialog } from './EntryDialog.jsx'
 import { emptyBudget, SaveConflict } from './storage.js'
 
@@ -66,7 +68,10 @@ function Entries({ visible, tab, totals, period, ready, open }) {
               <span className={`entry-icon ${entry.type}`}><Icon size={18} /></span>
               <div className="entry-meta">
                 <strong>{entry.name}</strong>
-                <span>{types[entry.type].singular} · {formatDate(date)}{label && ` · ${label}`}</span>
+                <span>
+                  {types[entry.type].singular} · {formatDate(date)}{label && ` · ${label}`}
+                  {entry.method && ` · ${methods[entry.method]}`}
+                </span>
               </div>
               <strong className={`entry-amount ${entry.type}`}>{entry.type === 'income' ? '+' : '−'}{formatMoney(cents)}</strong>
               <div className="entry-actions">
@@ -248,7 +253,10 @@ export function Dashboard({ store, signOut }) {
             setAnnual(false)
           }} />}
           <div className={`detail-grid ${tab !== 'all' ? 'filtered' : ''}`}>
-            {tab === 'all' && <Breakdown totals={totals} selectType={setTab} />}
+            {tab === 'all' && <div className="side">
+              <Breakdown totals={totals} selectType={setTab} />
+              <PaymentMethods totals={totalsByMethod(projected)} />
+            </div>}
             <Entries visible={visible} tab={tab} totals={totals} period={period} ready={ready} open={open} />
           </div>
         </>}

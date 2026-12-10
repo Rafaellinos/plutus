@@ -3,7 +3,10 @@
 Planejador financeiro pessoal mensal, em português, com valores em reais. O painel funciona no celular e no computador.
 
 - Cadastre entradas e gastos avulsos. Para salário, selecione **Ganho fixo mensal**. Para gastos recorrentes, selecione **Mensal por prazo indeterminado**.
-- Para parcelar, informe o valor total, a data da primeira parcela e a quantidade. O app distribui centavos restantes nas primeiras parcelas para que a soma bata com o total.
+- Para parcelar, informe o valor total ou o valor de cada parcela, a parcela atual e o total de parcelas. Por exemplo, para a parcela 6/12 com data de 15/11/2026, o app lança as parcelas 1 a 5 de junho a outubro. Ao informar o valor total, os centavos restantes vão para as primeiras parcelas, para que a soma bata com o total.
+- Nos gastos, informe a forma de pagamento (cartão de crédito, débito ou Pix). Os totais de cada uma aparecem na visão geral.
+- Lançamentos mensais entram em todos os meses a partir da data inicial, inclusive em meses passados. Para um salário cadastrado no meio do ano, use **Começar em janeiro**.
+- As datas usam o formato DD/MM/AAAA. Digite apenas os números ou use o botão de calendário.
 - Ao editar ou excluir um lançamento recorrente ou parcelado, a mudança vale para toda a série. Para encerrar um lançamento mensal mantendo o histórico, informe o último mês ao editar.
 - Alterne entre os totais mensais e anuais. Os gráficos incluem os lançamentos projetados para meses futuros.
 - Atualize o **Cofrinho** com o valor que tem guardado hoje. Ele é independente do saldo do orçamento.

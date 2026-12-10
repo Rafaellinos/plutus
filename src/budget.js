@@ -4,6 +4,9 @@ export const types = {
   variable: { label: 'Gastos variáveis', singular: 'Gasto variável', example: 'Ex.: mercado ou iFood' },
 }
 
+// Optional for expenses; older entries have no payment method.
+export const methods = { credit: 'Cartão de crédito', debit: 'Débito', pix: 'Pix' }
+
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' })
@@ -15,6 +18,22 @@ export const formatMonth = (month) => monthName.format(new Date(`${month}-01T12:
 export const formatShortMonth = (month) => shortMonth.format(new Date(`${month}-01T12:00:00`)).replace('.', '')
 export const formatDate = (date) => shortDate.format(new Date(`${date}T12:00:00`))
 export const maxInstallments = 120
+
+// Dates are stored as ISO (YYYY-MM-DD) and shown as DD/MM/YYYY.
+export function formatDateBR(date) {
+  return date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}` : ''
+}
+
+export function formatMonthBR(month) {
+  return month ? `${month.slice(5, 7)}/${month.slice(0, 4)}` : ''
+}
+
+/** Moves a date by whole months, keeping the day or the month's last day when it is shorter. */
+export function shiftDate(date, step) {
+  const month = shiftMonth(date.slice(0, 7), step)
+  const lastDay = new Date(Number(month.slice(0, 4)), Number(month.slice(5)), 0).getDate()
+  return `${month}-${String(Math.min(Number(date.slice(8)), lastDay)).padStart(2, '0')}`
+}
 const maxCents = 99_999_999_999
 
 export function today() {
@@ -63,6 +82,10 @@ export function readBudget(data) {
     const { id, type, name, cents, date } = entry
     const schedule = data.version === 1 ? 'once' : entry.schedule
     const normalized = { id, type, name, cents, date, schedule }
+    if (entry.method !== undefined) {
+      if (type === 'income' || !Object.hasOwn(methods, entry.method)) throw new Error('Forma de pagamento inválida.')
+      normalized.method = entry.method
+    }
     if (schedule === 'installments') {
       if (type === 'income' || !validInstallments(entry.count, cents)) throw new Error('Parcelamento inválido.')
       normalized.count = entry.count
@@ -87,9 +110,10 @@ export function sameEntry(current, previous) {
   return current?.id === previous.id && current.name === previous.name && current.date === previous.date
     && current.cents === previous.cents && current.type === previous.type
     && current.schedule === previous.schedule && current.count === previous.count && current.until === previous.until
+    && current.method === previous.method
 }
 
-function monthIndex(month) {
+export function monthIndex(month) {
   return Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7))
 }
 
@@ -115,6 +139,15 @@ export function projectMonth(entries, month) {
     projected.push({ entry, date, cents, label })
   }
   return projected
+}
+
+/** Expense totals by payment method; `none` collects expenses without one. */
+export function totalsByMethod(rows) {
+  const totals = { credit: 0, debit: 0, pix: 0, none: 0 }
+  for (const { entry, cents } of rows) {
+    if (entry.type !== 'income') totals[entry.method ?? 'none'] += cents
+  }
+  return totals
 }
 
 export function summarize(entries) {

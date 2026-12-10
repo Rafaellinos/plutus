@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react'
-import { formatMoney, formatShortMonth, types } from './budget.js'
+import { formatMoney, formatShortMonth, methods, types } from './budget.js'
 
 export function Breakdown({ totals, selectType }) {
   const fixedShare = totals.expenses ? 100 * totals.fixed / totals.expenses : 0
@@ -27,6 +27,28 @@ export function Breakdown({ totals, selectType }) {
           </button>
         )
       })}
+    </section>
+  )
+}
+
+export function PaymentMethods({ totals }) {
+  const rows = [...Object.entries(methods), ['none', 'Não informada']]
+  const sum = Object.values(totals).reduce((a, b) => a + b, 0)
+  const percent = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
+  return (
+    <section className="panel payment-methods" aria-labelledby="methods-title">
+      <h2 id="methods-title">Forma de pagamento</h2>
+      <p>Gastos do período por cartão de crédito, débito e Pix.</p>
+      <div className="method-bar" aria-hidden="true">
+        {rows.map(([id]) => totals[id] > 0 && <span key={id} className={`method-${id}`} style={{ flexGrow: totals[id] }} />)}
+      </div>
+      {rows.map(([id, label]) => (id !== 'none' || totals.none > 0) && (
+        <div className="breakdown-row" key={id}>
+          <span className={`dot method-${id}`} />
+          <span>{label} <small>{percent.format(sum ? 100 * totals[id] / sum : 0)}%</small></span>
+          <strong>{formatMoney(totals[id])}</strong>
+        </div>
+      ))}
     </section>
   )
 }
