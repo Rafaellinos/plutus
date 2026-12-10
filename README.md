@@ -42,6 +42,22 @@ O workflow `.github/workflows/deploy.yml` roda a cada push na `main`, ou manualm
 terraform -chdir=infra/bootstrap output -raw deploy_role_arn | gh secret set AWS_DEPLOY_ROLE_ARN
 ```
 
+### Domínio (DNS na Cloudflare)
+
+O site responde em `https://plutus.veloso-lino.dev` (variável `domain` em `infra/variables.tf`). O CloudFront usa um certificado do ACM. Os registros DNS são criados à mão na Cloudflare, com o proxy desligado (nuvem cinza):
+
+| Tipo | Nome | Destino |
+| --- | --- | --- |
+| CNAME | `plutus` | saída `cloudfront_domain` |
+| CNAME | nome em `certificate_validation` | valor em `certificate_validation` |
+
+```bash
+terraform -chdir=infra output cloudfront_domain
+terraform -chdir=infra output certificate_validation
+```
+
+Na primeira configuração, crie o certificado com `terraform -chdir=infra apply -target=aws_acm_certificate.site` e adicione os registros. Depois rode o `apply` completo, que aguarda a emissão do certificado e liga o domínio ao CloudFront. Mantenha o registro de validação: o ACM o usa para renovar o certificado automaticamente.
+
 ### Publicar pelo computador
 
 1. Com credenciais da AWS configuradas, crie ou atualize os recursos (região padrão: `us-east-1`):

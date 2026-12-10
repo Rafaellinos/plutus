@@ -181,6 +181,7 @@ data "aws_iam_policy_document" "deploy" {
     sid = "AppServices"
     actions = [
       "cloudfront:*",
+      "acm:*",
       "cognito-idp:*",
       "cognito-identity:*",
     ]

@@ -3,7 +3,24 @@ output "region" {
 }
 
 output "site_url" {
-  value = "https://${aws_cloudfront_distribution.site.domain_name}/"
+  value = "https://${var.domain}/"
+}
+
+# Records to create by hand in Cloudflare (see README).
+output "domain" {
+  value = var.domain
+}
+
+output "cloudfront_domain" {
+  value = aws_cloudfront_distribution.site.domain_name
+}
+
+output "certificate_validation" {
+  value = [for option in aws_acm_certificate.site.domain_validation_options : {
+    name  = option.resource_record_name
+    type  = option.resource_record_type
+    value = option.resource_record_value
+  }]
 }
 
 output "site_bucket" {

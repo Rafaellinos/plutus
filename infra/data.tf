@@ -43,7 +43,7 @@ resource "aws_s3_bucket_versioning" "data" {
 resource "aws_s3_bucket_cors_configuration" "data" {
   bucket = aws_s3_bucket.data.id
   cors_rule {
-    allowed_origins = ["https://${aws_cloudfront_distribution.site.domain_name}"]
+    allowed_origins = ["https://${var.domain}", "https://${aws_cloudfront_distribution.site.domain_name}"]
     allowed_methods = ["GET", "PUT"]
     allowed_headers = ["*"]
     expose_headers  = ["ETag"]

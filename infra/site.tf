@@ -67,6 +67,21 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   }
 }
 
+# Certificate for the custom domain. CloudFront requires it in us-east-1, the region of this stack.
+# Its validation record is created by hand in Cloudflare (see README).
+resource "aws_acm_certificate" "site" {
+  domain_name       = var.domain
+  validation_method = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_acm_certificate_validation" "site" {
+  certificate_arn = aws_acm_certificate.site.arn
+}
+
 data "aws_cloudfront_cache_policy" "disabled" {
   name = "Managed-CachingDisabled"
 }
@@ -78,6 +93,7 @@ data "aws_cloudfront_cache_policy" "optimized" {
 # Never add the data bucket as an origin.
 resource "aws_cloudfront_distribution" "site" {
   enabled             = true
+  aliases             = [var.domain]
   default_root_object = "index.html"
   http_version        = "http2and3"
   comment             = var.name
@@ -116,7 +132,9 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate_validation.site.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
   }
 }
 
