@@ -3,11 +3,15 @@ import { createRoot } from 'react-dom/client'
 import { Dashboard } from './Dashboard.jsx'
 import { Login } from './Login.jsx'
 import { localStore } from './storage.js'
+import { applyTheme } from './theme.js'
 import './styles.css'
+
+applyTheme()
 
 function Gate() {
   const [modules, setModules] = useState(null)
   const [store, setStore] = useState(null)
+  const [email, setEmail] = useState(null)
   const [notice, setNotice] = useState('')
   const [failed, setFailed] = useState(false)
 
@@ -16,7 +20,10 @@ function Gate() {
     Promise.all([import('./auth.js'), import('./cloud.js')]).then(([auth, cloud]) => {
       setModules({ auth, cloud })
       const user = auth.currentUser()
-      if (user) setStore(cloud.cloudStore(user))
+      if (user) {
+        setStore(cloud.cloudStore(user))
+        setEmail(user.email)
+      }
       unsubscribe = auth.onSessionEnd(() => {
         setStore(null)
         setNotice('Sua sessão expirou. Entre novamente para continuar.')
@@ -42,7 +49,7 @@ function Gate() {
     setNotice('')
   }
 
-  if (store) return <Dashboard store={store} signOut={signOut} />
+  if (store) return <Dashboard store={store} signOut={signOut} email={email} />
   return (
     <Login
       auth={modules.auth}
@@ -50,6 +57,7 @@ function Gate() {
       onSignedIn={(user) => {
         setNotice('')
         setStore(modules.cloud.cloudStore(user))
+        setEmail(user.email)
       }}
     />
   )

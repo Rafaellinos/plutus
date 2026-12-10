@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
-  ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Cloud, LayoutGrid,
-  List, LogOut, Monitor, Pencil, PiggyBank, Plus, ReceiptText, RefreshCw, ShoppingBag, Trash2, Wallet,
+  ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, LayoutGrid,
+  List, Pencil, PiggyBank, Plus, ReceiptText, RefreshCw, ShoppingBag, Trash2, Wallet,
 } from 'lucide-react'
 import {
   formatDate, formatMoney, formatMonth, methods, projectMonth, sameEntry, shiftMonth, summarize, today, totalsByMethod, types,
 } from './budget.js'
+import { AccountMenu } from './AccountMenu.jsx'
 import { AnnualChart, Breakdown, PaymentMethods } from './BudgetCharts.jsx'
 import { EntryDialog } from './EntryDialog.jsx'
 import { emptyBudget, SaveConflict } from './storage.js'
@@ -93,7 +94,7 @@ function Entries({ visible, tab, totals, period, ready, open }) {
   )
 }
 
-export function Dashboard({ store, signOut }) {
+export function Dashboard({ store, signOut, email }) {
   const [month, setMonth] = useState(() => today().slice(0, 7))
   const [annual, setAnnual] = useState(false)
   const [tab, setTab] = useState('all')
@@ -213,11 +214,7 @@ export function Dashboard({ store, signOut }) {
             </button>
           ))}
         </nav>
-        <div className="sidebar-foot">
-          {signOut ? <Cloud size={17} /> : <Monitor size={17} />}
-          <span>{signOut ? 'Conta na nuvem' : 'Dados neste navegador'}</span>
-          {signOut && <button className="icon-button" aria-label="Sair" onClick={signOut}><LogOut size={17} /></button>}
-        </div>
+        <AccountMenu email={email} signOut={signOut} />
       </aside>
       <main className="main">
         <header className="page-header">
