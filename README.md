@@ -40,7 +40,10 @@ O workflow `.github/workflows/deploy.yml` roda a cada push na `main`, ou manualm
 
 ```bash
 terraform -chdir=infra/bootstrap output -raw deploy_role_arn | gh secret set AWS_DEPLOY_ROLE_ARN
+aws iam get-role --role-name plutus-github-deploy --query Role.RoleId --output text | gh secret set AWS_DEPLOY_ROLE_ID
 ```
+
+O segundo secret é o ID único do papel (`AROA…`). A esteira o oculta no log porque o ID da conta pode ser decodificado dele. Se o papel for recriado, atualize esse secret.
 
 ### Domínio (DNS na Cloudflare)
 
