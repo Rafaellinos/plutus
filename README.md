@@ -33,10 +33,10 @@ terraform -chdir=infra/bootstrap init -backend-config=../backend.hcl
 terraform -chdir=infra/bootstrap apply
 ```
 
-O workflow `.github/workflows/deploy.yml` roda a cada push na `main`, ou manualmente. Ele aplica o Terraform e publica o site. O GitHub assume o papel `plutus-github-deploy` via OIDC, sem chaves guardadas. Só a branch `main` deste repositório pode assumi-lo, e o papel não lê nem apaga os registros financeiros. Antes do primeiro uso, crie a variável do repositório com o ARN mostrado na saída `deploy_role_arn` do bootstrap:
+O workflow `.github/workflows/deploy.yml` roda a cada push na `main`, ou manualmente. Ele aplica o Terraform e publica o site. O GitHub assume o papel `plutus-github-deploy` via OIDC, sem chaves guardadas. Só a branch `main` deste repositório pode assumi-lo, e o papel não lê nem apaga os registros financeiros. Antes do primeiro uso, guarde o ARN mostrado na saída `deploy_role_arn` do bootstrap como *secret* do repositório. Como o repositório é público, os logs da esteira também são: um secret é ocultado nos logs, uma variável não.
 
 ```bash
-gh variable set AWS_DEPLOY_ROLE_ARN --body "$(terraform -chdir=infra/bootstrap output -raw deploy_role_arn)"
+terraform -chdir=infra/bootstrap output -raw deploy_role_arn | gh secret set AWS_DEPLOY_ROLE_ARN
 ```
 
 ### Publicar pelo computador
