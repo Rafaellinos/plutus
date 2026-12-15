@@ -1,5 +1,9 @@
 # Plutus
 
+[![Status do deploy em produção (`main`)](https://github.com/Rafaellinos/plutus/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/Rafaellinos/plutus/actions/workflows/deploy.yml)
+
+O nome vem de Plutus (em grego, Πλοῦτος, "riqueza"), deus grego da riqueza e da abundância. Filho de Deméter, deusa da colheita, ele era retratado como uma criança com a cornucópia nos braços. Segundo a lenda, Zeus o cegou para que distribuísse a riqueza sem olhar a quem.
+
 Planejador financeiro pessoal mensal, em português, com valores em reais. O painel funciona no celular e no computador.
 
 - Cadastre entradas e gastos avulsos. Para salário, selecione **Ganho fixo mensal**. Para gastos recorrentes, selecione **Mensal por prazo indeterminado**.
